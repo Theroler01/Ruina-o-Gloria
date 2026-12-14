@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ruina o Gloria</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d3a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+
+<meta name="claude:search" content="Juego de casino para jugar en el navegador. Empiezas con 10 dólares y una deuda enorme; juegas tragamonedas y blackjack, subes de liga contra rivales tramposos y tratas de pagar todo sin caer en la ruina. Estilo tapete verde y latón.">
+<style>
+:root{--bg:#0d3a2e;--panel:#114b3b;--ink:#f3ead3;--mute:#9fc2b2;--brass:#d9a441;--red:#c2413a;--card:#fffaf0;--cardink:#1b1b1b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#082b22;--panel:#0d3b2f}}
+:root[data-theme="dark"]{--bg:#082b22;--panel:#0d3b2f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:560px;margin:0 auto;padding:14px}
+h1{font:700 26px/1.1 Georgia,"Times New Roman",serif;margin:4px 0 12px;letter-spacing:.3px}
+.bank{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.box{background:var(--panel);border:1px solid #1d6a54;border-radius:10px;padding:10px 12px}
+.box small{color:var(--mute);display:block}
+.big{font:700 28px Georgia,serif}
+#money{color:var(--brass)}#debt{color:#ff9a8f}
+.pay{display:flex;gap:8px;margin:10px 0}
+input{flex:1;min-width:0;background:#0a2d24;color:var(--ink);border:1px solid #1d6a54;border-radius:8px;padding:10px;font-size:16px}
+button{font:inherit;color:var(--ink);background:#1a604b;border:1px solid #2a8467;border-radius:8px;padding:10px 12px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.gold{background:var(--brass);color:#2a1d00;border-color:#f0c76a;font-weight:700}
+.lgs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.lg{text-align:left;padding:8px 10px}
+.lg.on{border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
+.lg b{display:block}.lg span{font-size:13px;color:var(--mute)}
+.table{background:radial-gradient(ellipse at top,#16604b,#0f4637);border:2px solid #1d6a54;border-radius:14px;padding:14px;text-align:center}
+.rival{font-size:14px;color:var(--mute);margin-bottom:8px}
+.reels{font-size:48px;letter-spacing:8px;margin:6px 0}
+.hand{margin:6px 0;min-height:64px}
+.hand em{display:block;font-style:normal;font-size:13px;color:var(--mute)}
+.c{display:inline-block;min-width:38px;padding:8px 4px;margin:2px;background:var(--card);color:var(--cardink);border-radius:6px;font:700 20px Georgia,serif;box-shadow:0 1px 3px #0008}
+.c.red{color:#b3261e}.c.back{background:repeating-linear-gradient(45deg,#7a1f2b,#7a1f2b 4px,#5e1520 4px,#5e1520 8px);color:transparent}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
+.chips button{padding:6px 10px;border-radius:20px;border:2px dashed var(--brass)}
+.bet{font:700 20px Georgia,serif}
+.acts{display:flex;gap:8px;justify-content:center;margin-top:8px}
+.acts button{flex:1}
+#msg{margin:12px 0;padding:10px 12px;border-left:4px solid var(--brass);background:#0a2d24;border-radius:0 8px 8px 0;min-height:44px}
+#msg.bad{border-color:var(--red)}#msg.good{border-color:#6fd08c}
+.over{position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;padding:20px;z-index:5}
+.over div{background:var(--panel);border:2px solid var(--brass);border-radius:14px;padding:22px;text-align:center;max-width:380px}
+.over h2{font:700 28px Georgia,serif;margin:0 0 8px}
+.hide{display:none}
+@media (prefers-reduced-motion:no-preference){.reels.spin{animation:sh .25s}@keyframes sh{50%{transform:translateY(-6px)}}}
+</style>
+</head>
+<body>
+<main>
+<h1>Ruina o Gloria</h1>
+<div class="bank">
+  <div class="box"><small>Tu dinero</small><span class="big" id="money"></span></div>
+  <div class="box"><small>Tu deuda</small><span class="big" id="debt"></span></div>
+</div>
+<div class="pay">
+  <input id="pay" type="number" min="1" inputmode="numeric" placeholder="Monto a pagar">
+  <button id="payb">Pagar deuda</button>
+</div>
+<div class="lgs" id="lgs"></div>
+<div class="table">
+  <div class="rival" id="rival"></div>
+  <div id="game"></div>
+  <div class="chips" id="chips"></div>
+  <div>Apuesta: <span class="bet" id="bet"></span></div>
+  <div class="acts" id="acts"></div>
+</div>
+<div id="msg"></div>
+</main>
+<div class="over hide" id="over"><div><h2 id="ot"></h2><p id="op"></p><button class="gold" id="again">Empezar de nuevo</button></div></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const fmt=n=>"$"+n.toLocaleString("es");
+const LG=[
+{n:"Bar de mala muerte",i:"🎰",g:"slots",min:1,unlock:0,rival:"La tragamonedas",cheat:0},
+{n:"Casino del Barrio",i:"🃏",g:"bj",min:5,unlock:50,rival:"Vinnie el Zurdo",cheat:.08},
+{n:"Salón VIP",i:"💎",g:"bj",min:25,unlock:400,rival:"Madame Roja",cheat:.15},
+{n:"Gran Liga",i:"🦈",g:"bj",min:200,unlock:2000,rival:"El Tiburón",cheat:.22}];
+const TW=["Vuelve a casa, novato.","La ruina te espera.","Gracias por tu dinero.","Los prestamistas ya te buscan."];
+const TL=["Suerte de principiante...","Esto no se queda así.","Disfruta tu racha, no durará.","Te estoy vigilando."];
+const pick=a=>a[Math.random()*a.length|0];
+const SY=["🍒","🍋","🔔","⭐","7️⃣"];
+const RK=["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+const dr=()=>pick(RK);
+const val=h=>{let t=0,a=0;h.forEach(c=>{if(c==="A"){a++;t+=11}else t+=("JQK".includes(c)||c==="10")?10:+c});while(t>21&&a>0){t-=10;a--}return t};
+let s;
+function init(){
+  s={money:10,debt:5000,lg:0,max:0,bet:1,bj:null,reels:["🎰","🎰","🎰"],over:false,msg:"Tienes $10 y una deuda de $5.000. Empieza en el bar.",cls:""};
+  $("over").classList.add("hide");draw();
+}
+const busy=()=>s.bj&&!s.bj.done;
+function msg(t,c){s.msg=t;s.cls=c||""}
+function chk(){
+  LG.forEach((l,i)=>{if(s.money>=l.unlock&&i>s.max){s.max=i;msg("¡Desbloqueaste "+l.n+"! Cuidado con "+l.rival+".","good")}});
+  if(s.debt<=0){s.over=true;$("ot").textContent="¡Libre de deudas!";$("op").textContent="Pagaste todo y saliste del casino con "+fmt(s.money)+" en el bolsillo.";$("over").classList.remove("hide")}
+  else if(s.money<1){s.over=true;$("ot").textContent="Ruina total";$("op").textContent="Te quedaste sin un peso y la deuda sigue en "+fmt(s.debt)+". Los rivales sonríen.";$("over").classList.remove("hide")}
+}
+function setLg(i){if(busy()||i>s.max)return;s.lg=i;s.bj=null;msg("Entraste a "+LG[i].n+". Apuesta mínima: "+fmt(LG[i].min)+".");draw()}
+function addBet(n){if(busy())return;s.bet=n==="all"?s.money:s.bet+n;draw()}
+function clamp(){const l=LG[s.lg];s.bet=Math.max(0,Math.min(s.bet,s.money));return s.bet>=l.min}
+function canBet(){if(!clamp()){msg("Necesitas apostar al menos "+fmt(LG[s.lg].min)+" en esta liga. Cambia de liga o ajusta tu apuesta.","bad");draw();return false}return true}
+function after(){chk();draw()}
+function spin(){
+  if(!canBet())return;
+  const b=s.bet;s.money-=b;
+  const r=[0,0,0].map(()=>pick(SY));s.reels=r;
+  let w=0;
+  if(r[0]===r[1]&&r[1]===r[2])w=b*12;
+  else if(r[0]===r[1]||r[1]===r[2]||r[0]===r[2])w=b;
+  s.money+=w;
+  if(w>b)msg("¡Premio mayor! +"+fmt(w-b),"good");
+  else if(w===b)msg("Par: recuperas tu apuesta.");
+  else msg(pick(["La máquina se queda con "+fmt(b)+".","Nada. Pierdes "+fmt(b)+"."]),"bad");
+  s.spun=true;after();
+}
+function deal(){
+  if(!canBet())return;
+  s.money-=s.bet;
+  s.bj={p:[dr(),dr()],d:[dr(),dr()],bet:s.bet,done:false};
+  msg("Repartieron. ¿Pides o te plantas?");
+  if(val(s.bj.p)===21)stand();else draw();
+}
+function hit(){const b=s.bj;b.p.push(dr());if(val(b.p)>21)end("bust");else draw()}
+function stand(){const b=s.bj;while(val(b.d)<17)b.d.push(dr());end()}
+function end(r){
+  const b=s.bj,l=LG[s.lg];b.done=true;
+  const pv=val(b.p),dv=val(b.d),nat=pv===21&&b.p.length===2&&!(dv===21&&b.d.length===2);
+  let res=r==="bust"?"lose":(dv>21||pv>dv||nat)?"win":pv===dv?"push":"lose";
+  if(res==="win"&&Math.random()<l.cheat){b.d=["K","A"];res="cheat"}
+  if(res==="win"){const g=nat?Math.floor(b.bet*2.5):b.bet*2;s.money+=g;msg((nat?"¡Blackjack! ":"Ganaste. ")+"+"+fmt(g-b.bet)+". "+l.rival+": «"+pick(TL)+"»","good")}
+  else if(res==="push"){s.money+=b.bet;msg("Empate. Recuperas tu apuesta.")}
+  else if(res==="cheat")msg("¡"+l.rival+" sacó un as de la manga! Perdiste "+fmt(b.bet)+". «"+pick(TW)+"»","bad");
+  else msg((r==="bust"?"Te pasaste de 21. ":"La casa gana. ")+"Pierdes "+fmt(b.bet)+". "+l.rival+": «"+pick(TW)+"»","bad");
+  after();
+}
+function pay(){
+  if(busy()||s.over)return;
+  let a=Math.floor(+$("pay").value);
+  if(!(a>0)){msg("Escribe cuánto quieres pagar.");draw();return}
+  a=Math.min(a,s.debt);
+  if(a<s.debt&&a>s.money-1)a=s.money-1;
+  if(a<1){msg("Si pagas todo te quedas sin fichas para jugar.","bad");draw();return}
+  s.money-=a;s.debt-=a;$("pay").value="";
+  msg("Pagaste "+fmt(a)+". Te quedan "+fmt(s.debt)+" de deuda.","good");after();
+}
+const card=c=>`<span class="c${c==="A"||c==="J"||c==="Q"||c==="K"?" red":""}">${c}</span>`;
+function draw(){
+  clamp();
+  const l=LG[s.lg];
+  $("money").textContent=fmt(s.money);$("debt").textContent=fmt(s.debt);
+  $("lgs").innerHTML=LG.map((x,i)=>{
+    const lock=i>s.max;
+    return `<button class="lg${i===s.lg?" on":""}" ${lock||busy()?"disabled":""} onclick="setLg(${i})"><b>${x.i} ${lock?"Bloqueada":x.n}</b><span>${lock?"Llega a "+fmt(x.unlock):"Mínimo "+fmt(x.min)}</span></button>`}).join("");
+  $("rival").textContent="Rival: "+l.rival+(l.cheat?" (puede hacer trampa)":"");
+  $("bet").textContent=fmt(s.bet);
+  $("chips").innerHTML=[1,5,25,100,500].map(n=>`<button ${busy()?"disabled":""} onclick="addBet(${n})">+${n}</button>`).join("")+`<button ${busy()?"disabled":""} onclick="addBet('all')">Todo</button><button ${busy()?"disabled":""} onclick="s.bet=0;draw()">Borrar</button>`;
+  if(l.g==="slots"){
+    $("game").innerHTML=`<div class="reels">${s.reels.join(" ")}</div><em style="font-size:13px;color:var(--mute)">Tres iguales pagan x12. Un par devuelve tu apuesta.</em>`;
+    $("acts").innerHTML=`<button class="gold" onclick="spin()">Girar</button>`;
+  }else{
+    const b=s.bj;
+    if(!b)$("game").innerHTML=`<div class="hand"><em>Blackjack: acércate a 21 sin pasarte. Blackjack natural paga 3 a 2.</em></div>`;
+    else $("game").innerHTML=`<div class="hand"><em>${l.rival}${b.done?" · "+val(b.d):""}</em>${b.d.map((c,i)=>(!b.done&&i===1)?'<span class="c back">?</span>':card(c)).join("")}</div><div class="hand"><em>Tú · ${val(b.p)}</em>${b.p.map(card).join("")}</div>`;
+    $("acts").innerHTML=busy()?`<button onclick="hit()">Pedir</button><button class="gold" onclick="stand()">Plantarse</button>`:`<button class="gold" onclick="deal()">Repartir</button>`;
+  }
+  const m=$("msg");m.textContent=s.msg;m.className=s.cls;
+}
+$("payb").onclick=pay;$("again").onclick=init;
+init();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
+</body>
+</html>
